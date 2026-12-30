@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mondrian Motel</title>
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    padding-top: 58px; /* espaço do menu fixo */
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #faf5f6;
+    color: #222;
+  }
+
+  /* ---------- MENU FIXO ---------- */
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 20;
+    height: 58px;
+    background: #6d0f2a;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  }
+  .marca {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    color: #fff;
+    text-decoration: none;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+  }
+  /* Logo: altura fixa, largura proporcional (não distorce) */
+  .marca img {
+    display: block;
+    height: 38px;
+    width: auto;
+    max-width: 190px;
+    object-fit: contain;
+  }
+  @media (min-width: 760px) { .marca img { height: 44px; max-width: 240px; } }
+  .burger {
+    width: 44px; height: 44px;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+  }
+  .burger span {
+    display: block;
+    width: 24px; height: 2px;
+    background: #fff;
+    border-radius: 2px;
+    transition: transform .2s, opacity .2s;
+  }
+  .burger.aberto span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .burger.aberto span:nth-child(2) { opacity: 0; }
+  .burger.aberto span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+  #menu {
+    display: none;
+    position: absolute;
+    top: 58px; left: 0; right: 0;
+    background: #560c22;
+    box-shadow: 0 6px 12px rgba(0,0,0,.25);
+  }
+  #menu.aberto { display: block; }
+  #menu a {
+    display: block;
+    padding: 15px 20px;
+    color: #fff;
+    text-decoration: none;
+    border-top: 1px solid rgba(255,255,255,.12);
+    font-size: 1rem;
+  }
+  #menu a.atual { background: rgba(255,255,255,.12); font-weight: 700; }
+
+  @media (min-width: 760px) {
+    .topbar { padding: 0 max(16px, calc((100vw - 960px) / 2)); }
+    .burger { display: none; }
+    #menu {
+      display: flex;
+      position: static;
+      background: none;
+      box-shadow: none;
+      gap: 4px;
+    }
+    #menu a { border: 0; padding: 8px 14px; border-radius: 8px; font-size: .95rem; }
+    #menu a:hover { background: rgba(255,255,255,.12); }
+  }
+
+  /* ---------- ESTRUTURA ---------- */
+  main { max-width: 640px; margin: 0 auto; padding: 8px 16px 110px; }
+  @media (min-width: 760px) { main { max-width: 960px; } }
+
+  .js .aba { display: none; }
+  .js .aba.ativa { display: block; }
+
+  h2 {
+    margin: 26px 0 8px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #6d0f2a;
+    color: #6d0f2a;
+    font-size: 1.25rem;
+  }
+  .sub { margin: 0 0 6px; color: #666; font-size: .92rem; }
+
+  /* ---------- INÍCIO ---------- */
+  .hero {
+    margin-top: 16px;
+    min-height: 230px;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 22px 20px;
+    color: #fff;
+    background-color: #6d0f2a;
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,.18);
+  }
+  .hero h1 { margin: 0; font-size: 1.8rem; letter-spacing: .03em; }
+  .hero p { margin: 6px 0 0; opacity: .9; }
+
+  .capas {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin: 18px 0 8px;
+  }
+  @media (min-width: 760px) {
+    .capas { grid-template-columns: 1fr 1fr; }
+    .capas .capa:last-child { grid-column: 1 / -1; }
+  }
+  .capa {
+    display: flex;
+    align-items: flex-end;
+    height: 110px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    color: #fff;
+    text-decoration: none;
+    font-size: 1.2rem;
+    font-weight: 700;
+    background-color: #6d0f2a;
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,.18);
+  }
+  .capa:active { transform: scale(.98); }
+  /* EDITE AQUI: fotos dos botões da capa (pasta fotos) */
+  .capa.c-quartos { background-image: linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.65)), url("fotos/capa-quartos.jpg"); }
+  .capa.c-cozinha { background-image: linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.65)), url("fotos/capa-cozinha.jpg"); }
+  .capa.c-cardapio { background-image: linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.65)), url("fotos/capa-cardapio.jpg"); }
+  .capa.c-sexshop { background-image: linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.65)), url("fotos/apimentar.jpg"); }
+  .capa.c-local { background-image: linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.65)), url("fotos/capa-localizacao.jpg"); }
+
+  /* ---------- SUÍTES ---------- */
+  .suites { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 12px; }
+  @media (min-width: 760px) { .suites { grid-template-columns: 1fr 1fr; } }
+  .suite {
+    background: #fff;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,.1);
+  }
+  /* Carrossel de fotos da suíte */
+  .carrossel {
+    position: relative;
+    height: 190px;
+    overflow: hidden;
+    background-color: #6d0f2a;
+    touch-action: pan-y;
+  }
+  @media (min-width: 760px) { .carrossel { height: 210px; } }
+  .slides { display: flex; height: 100%; transition: transform .6s ease; }
+  .slide {
+    flex: 0 0 100%;
+    height: 100%;
+    background-color: #6d0f2a;
+    background-size: cover;
+    background-position: center;
+  }
+  .seta {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 36px; height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0,0,0,.45);
+    color: #fff;
+    font-size: 1.6rem;
+    line-height: 1;
+    padding: 0 0 3px;
+    cursor: pointer;
+  }
+  .seta:hover { background: rgba(0,0,0,.65); }
+  .seta.ant { left: 8px; }
+  .seta.prox { right: 8px; }
+  .dots {
+    position: absolute;
+    left: 0; right: 0; bottom: 4px;
+    display: flex;
+    justify-content: center;
+  }
+  .dots button {
+    width: 24px; height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .dots button::after {
+    content: "";
+    display: block;
+    width: 8px; height: 8px;
+    margin: 0 auto;
+    border-radius: 50%;
+    background: rgba(255,255,255,.5);
+    box-shadow: 0 0 2px rgba(0,0,0,.5);
+    transition: background .2s, transform .2s;
+  }
+  .dots button.ativo::after { background: #fff; transform: scale(1.25); }
+  @media (prefers-reduced-motion: reduce) { .slides { transition: none; } }
+  .suite-corpo { padding: 14px 14px 16px; }
+  .suite h3 { margin: 0 0 6px; color: #6d0f2a; font-size: 1.15rem; }
+  .suite p { margin: 0 0 10px; font-size: .9rem; color: #555; }
+  .dif { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .dif li {
+    font-size: .78rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid #6d0f2a;
+    color: #6d0f2a;
+  }
+  .leg { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: #777; margin: 0 0 6px; }
+  .locacao { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .per {
+    font: inherit;
+    text-align: center;
+    background: #faf5f6;
+    border: 1px solid #ead9dd;
+    border-radius: 8px;
+    padding: 8px 2px 7px;
+    cursor: pointer;
+    color: inherit;
+  }
+  .per:hover, .per:focus-visible { border-color: #6d0f2a; outline: none; }
+  .per:active { transform: scale(.97); }
+  .per span { display: block; font-size: .8rem; font-weight: 700; color: #444; }
+  .per small { display: block; font-size: .72rem; color: #888; }
+  .per strong { display: block; margin-top: 3px; font-size: .95rem; color: #6d0f2a; }
+  .per em { display: block; margin-top: 4px; font-style: normal; font-size: .66rem; color: #6d0f2a; text-decoration: underline; }
+
+  /* ---------- FAIXA FIXA DA ABA SUÍTES ---------- */
+  .subfaixa {
+    display: none;
+    position: fixed;
+    top: 58px; left: 0; right: 0;
+    z-index: 19;
+    height: 44px;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    background: #560c22;
+    color: #fff;
+    font-size: .76rem;
+    line-height: 1.2;
+    border-top: 1px solid rgba(255,255,255,.15);
+    box-shadow: 0 2px 6px rgba(0,0,0,.2);
+    overflow: hidden;
+  }
+  .subfaixa img { height: 24px; width: auto; max-width: 90px; object-fit: contain; flex-shrink: 0; }
+  body.em-quartos .subfaixa { display: flex; }
+  body.em-quartos main { padding-top: 56px; }
+  @media (min-width: 760px) {
+    .subfaixa { padding: 0 max(16px, calc((100vw - 960px) / 2)); font-size: .85rem; }
+  }
+
+  /* ---------- JANELA (MODAL) ---------- */
+  body.modal-aberto { overflow: hidden; }
+  .modal {
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(20, 0, 8, .6);
+  }
+  .modal[hidden] { display: none; }
+  .modal-caixa {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    max-height: 85vh;
+    overflow-y: auto;
+    background: #fff;
+    border-radius: 14px;
+    padding: 24px 20px 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  .modal-caixa .kicker { margin: 0 0 2px; padding-right: 34px; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: #777; }
+  .modal-caixa .leg { margin: 12px 0 6px; }
+  .modal-caixa h3 { margin: 0 0 10px; padding-right: 34px; color: #6d0f2a; font-size: 1.2rem; }
+  .modal-caixa p { margin: 0 0 10px; font-size: .92rem; color: #444; }
+  .modal-caixa ul { margin: 0; padding-left: 18px; font-size: .92rem; color: #444; }
+  .modal-caixa li { margin-bottom: 6px; }
+  .modal-x {
+    position: absolute;
+    top: 8px; right: 8px;
+    width: 38px; height: 38px;
+    border: 0;
+    border-radius: 50%;
+    background: #faf5f6;
+    color: #6d0f2a;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  /* ---------- COZINHA / CARDÁPIO ---------- */
+  .prato {
+    background: #fff;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin: 10px 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .prato .linha { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .prato h3 { margin: 0; font-size: 1rem; }
+  .prato p { margin: 4px 0 0; font-size: .88rem; color: #555; }
+  .preco { font-weight: 700; color: #6d0f2a; white-space: nowrap; }
+
+
+  /* ---------- PRATO ESGOTADO ---------- */
+  .prato.esgotado { background: #f3efef; box-shadow: none; }
+  .prato.esgotado > .linha, .prato.esgotado > p { opacity: .5; }
+  .prato.esgotado h3, .prato.esgotado .preco { text-decoration: line-through; text-decoration-thickness: 2px; }
+  .prato .etq { margin-top: 6px; }
+  .prato .orig { margin-left: 8px; font-size: .78rem; color: #777; }
+  .acordeao-estoque .acc-btn { background: #7a6a6f; }
+  .prato .selo {
+    display: inline-block;
+    margin-top: 0;
+    padding: 2px 10px;
+    border: 1px solid #6d0f2a;
+    border-radius: 999px;
+    color: #6d0f2a;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- BOTÕES QUE EXPANDEM (ACORDEÃO) ---------- */
+  .acc-grupo { margin-top: 14px; }
+  .acordeao { margin: 0 0 12px; }
+  .acc-btn {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+    border: 0;
+    border-radius: 12px;
+    background: #6d0f2a;
+    color: #fff;
+    font: inherit;
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,.18);
+    scroll-margin-top: 74px;
+  }
+  .acc-btn:active { transform: scale(.99); }
+  .acc-btn i { font-style: normal; transition: transform .25s; }
+  .acc-btn[aria-expanded="true"] i { transform: rotate(180deg); }
+  .acc-btn[aria-expanded="true"] { border-radius: 12px 12px 0 0; }
+  .acc-painel {
+    padding: 4px 10px 8px;
+    background: #f1e6e9;
+    border-radius: 0 0 12px 12px;
+  }
+  .acc-painel[hidden] { display: none; }
+  .acc-painel .prato { margin: 8px 0; }
+
+  /* ---------- SEXSHOP: produtos com foto e botões com capa ---------- */
+  .prato.com-foto { display: flex; gap: 12px; padding: 10px; }
+  .prato.com-foto img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+  .prato.com-foto .corpo { flex: 1; min-width: 0; }
+  .prato.com-foto .linha { flex-direction: column; gap: 2px; align-items: stretch; }
+  .prato.com-foto .preco { order: 3; margin-top: 2px; }
+  .prato.com-foto p { margin-top: 4px; }
+  .acc-btn.com-capa {
+    height: 96px;
+    align-items: flex-end;
+    background-color: #6d0f2a;
+    background-size: cover;
+    background-position: center;
+  }
+  .acc-btn.cp-apimentar { background-image: linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.65)), url("fotos/apimentar.jpg"); }
+  .acc-btn.cp-banho { background-image: linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.65)), url("fotos/banho%20relaxante.jpg"); }
+  .prato.esgotado .corpo > .linha, .prato.esgotado .corpo > p { opacity: .5; }
+  .prato.esgotado img { opacity: .45; filter: grayscale(1); }
+
+  /* ---------- LOCALIZAÇÃO ---------- */
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 12px 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .card p { margin: 0 0 8px; }
+  .card strong { color: #6d0f2a; }
+  .card .ref { font-size: .85rem; color: #777; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .btn {
+    display: inline-block;
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: #6d0f2a;
+    color: #fff;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: .95rem;
+  }
+  .btn.claro { background: #fff; color: #6d0f2a; border: 2px solid #6d0f2a; }
+  .mapa {
+    width: 100%;
+    height: 320px;
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.12);
+  }
+
+  footer { text-align: center; font-size: .8rem; color: #777; padding: 0 16px 90px; }
+
+  /* ---------- BOTÃO DE CHAT FIXO ---------- */
+  .chat {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: #1fa855;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,.3);
+  }
+  .chat svg { width: 22px; height: 22px; fill: #fff; }
+  .chat:active { transform: scale(.97); }
+</style>
+</head>
+<body>
+
+<!-- ================= MENU FIXO ================= -->
+<header class="topbar">
+  <!-- EDITE AQUI: a logo é o arquivo fotos/logo.png (PNG com fundo transparente).
+       Enquanto o arquivo não existir, aparece o texto "Mondrian Motel". -->
+  <a class="marca" href="#inicio" aria-label="Mondrian Motel - início">
+    <img src="fotos/logo.png" alt="Mondrian Motel" onerror="this.replaceWith(document.createTextNode('Mondrian Motel'))">
+  </a>
+  <button class="burger" id="burger" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu">
+    <span></span><span></span><span></span>
+  </button>
+  <nav id="menu">
+    <a href="#quartos" data-aba="quartos">Suítes</a>
+    <a href="#cozinha" data-aba="cozinha">Cozinha 24h</a>
+    <a href="#cardapio" data-aba="cardapio">Cardápio</a>
+    <a href="#sexshop" data-aba="sexshop">SexShop</a>
+    <a href="#localizacao" data-aba="localizacao">Localização</a>
+  </nav>
+</header>
+
+<!-- ================= FAIXA FIXA (aparece só na aba Suítes) ================= -->
+<div class="subfaixa" id="subfaixa">
+  <img src="fotos/logo.png" alt="" onerror="this.style.display='none'">
+  <!-- EDITE AQUI: texto da faixa -->
+  <span>Desconto de 18,00 para pagamentos em dinheiro.</span>
+</div>
+
+<main>
+
+<!-- ================= INÍCIO ================= -->
+<section id="aba-inicio" class="aba ativa">
+  <!-- EDITE AQUI: foto de fundo da capa = fotos/capa-motel.jpg -->
+  <div class="hero" style="background-image: linear-gradient(rgba(0,0,0,.15), rgba(0,0,0,.7)), url('fotos/capa-motel.jpg');">
+    <h1>Mondrian Motel</h1>
+    <!-- EDITE AQUI: frase de boas-vindas -->
+    <p>Privacidade, conforto e sofisticação para o seu momento.</p>
+  </div>
+
+  <nav class="capas">
+    <a class="capa c-quartos" href="#quartos">Suítes</a>
+    <a class="capa c-cozinha" href="#cozinha">Cozinha 24h</a>
+    <a class="capa c-cardapio" href="#cardapio">Cardápio</a>
+    <a class="capa c-sexshop" href="#sexshop">SexShop</a>
+    <a class="capa c-local" href="#localizacao">Localização</a>
+  </nav>
+</section>
+
+<!-- ================= SUÍTES (aba) ================= -->
+<section id="aba-quartos" class="aba">
+  <h2>Suítes</h2>
+  <p class="sub">Escolha a suíte e o período que combinam com você.</p>
+
+  <div class="suites">
+
+    <!-- EDITE AQUI: cada suíte tem 3 fotos na pasta fotos/quartos (picasso1.jpg, picasso2.jpg, picasso3.jpg, davinci1.jpg... e assim por diante) -->
+    <!-- EDITE AQUI: Suíte Picasso (foto, descrição, diferenciais e preços) -->
+    <article class="suite">
+      <div class="carrossel" data-carrossel>
+        <div class="slides">
+          <div class="slide" style="background-image:url('fotos/quartos/picasso1.jpg')"></div>
+          <div class="slide" style="background-image:url('fotos/quartos/picasso2.jpg')"></div>
+          <div class="slide" style="background-image:url('fotos/quartos/picasso3.jpg')"></div>
+        </div>
+        <button type="button" class="seta ant" aria-label="Foto anterior">&#8249;</button>
+        <button type="button" class="seta prox" aria-label="Próxima foto">&#8250;</button>
+        <div class="dots"></div>
+      </div>
+      <div class="suite-corpo">
+        <h3>Picasso</h3>
+        <p>Inspirada no bom gosto e no bem-estar, a Suíte Picasso une conforto e funcionalidade com cama king e uma ducha relaxante.</p>
+        <ul class="dif">
+          <li>Ar Condicionado</li>
+          <li>Frigobar</li>
+          <li>Cama King</li>
+        </ul>
+        <p class="leg">Períodos e valores</p>
+        <div class="locacao">
+          <button type="button" class="per" data-modal="m-picasso-periodo"><span>Período</span><small>3h</small><strong>R$ 138,00</strong><em>Ver mais ▾</em></button>
+          <button type="button" class="per" data-modal="m-picasso-pernoite"><span>Pernoite</span><small>12h</small><strong>R$ 258,00</strong><em>Ver mais ▾</em></button>
+          <button type="button" class="per" data-modal="m-picasso-diaria"><span>Diária</span><small>24h</small><strong>R$ 360,00</strong><em>Ver mais ▾</em></button>
+          <button type="button" class="per" data-modal="m-picasso-nupcial"><span>Nupcial</span><small>12h</small><strong>R$ 430,00</strong><em>Ver mais ▾</em></button>
+        </div>
+      </div>
+    </article>
+
+    <!-- EDITE AQUI: Suíte Da Vinci (foto, descrição, diferenciais e preços) -->
+    <article class="suite">
+      <div class="carrossel" data-carrossel>
+        <div class="slides">
+          <div class="slide" style="background-image:url('fotos/quartos/davinci1.jpg')"></div>
+          <div class="slide" style="background-image:url('fotos/quartos/davinci2.jpg')"></div>
+          <div class="slide" style="background-image:url('fotos/quartos/davinci3.jpg')"></div>
+        </div>
+        <button type="button" class="seta ant" aria-label="Foto anterior">&#8249;</button>
+        <button type="button" class="seta prox" aria-label="Próxima foto">&#8250;</button>
+        <div class="dots"></div>
+      </div>
+      <div class="suite-corpo">
+        <h3>Da Vinci</h3>
+        <p>Um ambiente completo feito para relaxar sem pressa. Dispõe de hidromassagem e tudo o que você precisa para aproveitar a dois.</p>
+        <ul class="dif">
+          <li>Hidromassagem</li>
+          <li>Ar Condicionado</li>
+          <li>Frigobar</li>
+          <li>Cama King</li>
+        </ul>
+        <p class="leg">Períodos e valores</p>
+        <div class="locacao">
+          <button type="button" class="per" data-modal="m-davinci-periodo"><span>Período</span><small>3h</small><strong>R$ 158,00</strong><em>Ver mais ▾</em></button>
+          <button type="button" class="per" data-modal="m-davinci-pernoite"><span>Pernoite</span><small>12h</small><strong>R$ 278,00</strong><em>Ver mais ▾</em></button>
+          <button type="button" class="per" data-modal="m-davinci-diaria"><span>Diária</span><small>24h</small><strong>R$ 380,00</strong><em>Ver mais ▾</em></button>
+          <button type="button" class="per" data-modal="m-davinci-nupcial"><span>Nupcial</span><small>12h</small><strong>R$ 450,00</strong><em>Ver mais ▾</em></button>
+        </div>
+      </div>
+    </article>
+
+    <!-- EDITE AQUI: Suíte Dali (foto, descrição, diferenciais e preços) -->
+    <article class="suite">
+      <div class="carrossel" data-carrossel>
+        <div class="slides">
+          <div class="slide" style="background-image:url('fotos/quartos/dali1.jpg')"></div>
+          <div class="slide" style="background-image:url('fotos/quartos/dali2.jpg')"></div>
+          <div class="slide" style="background-image:url('fotos/quartos/dali3.jpg')"></div>
+        </div>
+        <button type="button" class="seta ant" aria-label="Foto anterior">&#8249;</button>
+        <button type="button" class="seta prox" aria-label="Próxima foto">&#8250;</button>
+        <div class="dots"></div>
+      </div>
+      <div class="suite-corpo">
+        <h3>Dali</h3>
+        <p>Uma experiência completa de relaxamento e bem-estar. A Suíte Dali reúne sauna privativa e hidromassagem, perfeito para desconectar e aproveitar a dois.</p>
+        <ul class="dif">
+          <li>Hidromassagem</li>
+          <li>Sauna</li>
+          <li>Ar Condicionado</li>
+          <li>Frigobar</li>
+          <li>Cama King</li>
+        </ul>
+        <p class="leg">Períodos e valores</p>
+        <div class="locacao">
+          <button type="button" class="per" data-modal="m-dali-periodo"><span>Período</span><small>3h</small><strong>R$ 178,00</strong><em>Ver mais ▾</em></button>
+          <button type="button" class="per" data-modal="m-dali-pernoite"><span>Pernoite</span><small>12h</small><strong>R$ 298,00</strong><em>Ver mais ▾</em></button>
+          <button type="button" class="per" data-modal="m-dali-diaria"><span>Diária</span><small>24h</small><strong>R$ 440,00</strong><em>Ver mais ▾</em></button>
+          <button type="button" class="per" data-modal="m-dali-nupcial"><span>Nupcial</span><small>12h</small><strong>R$ 480,00</strong><em>Ver mais ▾</em></button>
+        </div>
+      </div>
+    </article>
+
+    <!-- EDITE AQUI: Suíte Mondrian (foto, descrição, diferenciais e preços) -->
+    <article class="suite">
+      <div class="carrossel" data-carrossel>
+        <div class="slides">
+          <div class="slide" style="background-image:url('fotos/quartos/mondrian1.jpg')"></div>
+          <div class="slide" style="background-image:url('fotos/quartos/mondrian2.jpg')"></div>
+          <div class="slide" style="background-image:url('fotos/quartos/mondrian3.jpg')"></div>
+        </div>
+        <button type="button" class="seta ant" aria-label="Foto anterior">&#8249;</button>
+        <button type="button" class="seta prox" aria-label="Próxima foto">&#8250;</button>
+        <div class="dots"></div>
+      </div>
+      <div class="suite-corpo">
+        <h3>Mondrian</h3>
+        <p>O ápice do conforto e da sofisticação. A Suíte Mondrian reúne piscina aquecida, cascata, teto solar e hidro spa em um espaço amplo com sala de estar. O cenário perfeito para celebrar ocasiões inesquecíveis.</p>
+        <ul class="dif">
+          <li>Piscina</li>
+          <li>Hidromassagem</li>
+          <li>Sauna</li>
+          <li>Ar Condicionado</li>
+          <li>Frigobar</li>
+        </ul>
+        <p class="leg">Períodos e valores</p>
+        <div class="locacao">
+          <button type="button" class="per" data-modal="m-mondrian-periodo"><span>Período</span><small>4h</small><strong>R$ 318,00</strong><em>Ver mais ▾</em></button>
+          <button type="button" class="per" data-modal="m-mondrian-pernoite"><span>Pernoite</span><small>12h</small><strong>R$ 518,00</strong><em>Ver mais ▾</em></button>
+          <button type="button" class="per" data-modal="m-mondrian-diaria"><span>Diária</span><small>24h</small><strong>R$ 719,00</strong><em>Ver mais ▾</em></button>
+          <button type="button" class="per" data-modal="m-mondrian-nupcial"><span>Nupcial</span><small>12h</small><strong>R$ 750,00</strong><em>Ver mais ▾</em></button>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ================= COZINHA 24H ================= -->
+<section id="aba-cozinha" class="aba">
+  <h2>Cozinha 24h</h2>
+  <p class="sub">Servida na sua suíte, 24 horas por dia. Toque em uma categoria para ver os pratos.</p>
+
+  <div class="acc-grupo">
+  <!-- EDITE AQUI: porções (nome, descrição e preço) -->
+  <div class="acordeao">
+    <button type="button" class="acc-btn" id="acc-porcoes-b" aria-expanded="false" aria-controls="acc-porcoes">
+      <span>Porções</span><i aria-hidden="true">&#9662;</i>
+    </button>
+    <div class="acc-painel" id="acc-porcoes" role="region" aria-labelledby="acc-porcoes-b" hidden>
+      <div class="prato">
+        <div class="linha"><h3>Batata frita</h3><span class="preco">R$ 00,00</span></div>
+        <p>Porção de batata palito, acompanha molho da casa.</p>
+      </div>
+      <div class="prato">
+        <div class="linha"><h3>Porção de nuggets</h3><span class="preco">R$ 00,00</span></div>
+        <p>Nuggets crocantes. Acompanha molho da casa.</p>
+      </div>
+      <div class="prato">
+        <div class="linha"><h3>Tábua de frios</h3><span class="preco">R$ 00,00</span></div>
+        <p>Seleção de frios e torradas, acompanhado do molho da casa.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDITE AQUI: pratos executivos (descrições genéricas, troque pelas reais) -->
+  <div class="acordeao">
+    <button type="button" class="acc-btn" id="acc-executivos-b" aria-expanded="false" aria-controls="acc-executivos">
+      <span>Pratos executivos</span><i aria-hidden="true">&#9662;</i>
+    </button>
+    <div class="acc-painel" id="acc-executivos" role="region" aria-labelledby="acc-executivos-b" hidden>
+      <div class="prato">
+        <div class="linha"><h3>Lasanha à bolonhesa</h3><span class="preco">R$ 00,00</span></div>
+        <p>Prato executivo da casa, servido com acompanhamentos.</p>
+      </div>
+      <div class="prato">
+        <div class="linha"><h3>Strogonoff de frango</h3><span class="preco">R$ 00,00</span></div>
+        <p>Prato executivo da casa, servido com acompanhamentos.</p>
+      </div>
+      <div class="prato">
+        <div class="linha"><h3>Escondidinho de carne</h3><span class="preco">R$ 00,00</span></div>
+        <p>Prato executivo da casa, servido com acompanhamentos.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDITE AQUI: pizzas (descrições genéricas, troque pelos ingredientes reais) -->
+  <div class="acordeao">
+    <button type="button" class="acc-btn" id="acc-pizzas-b" aria-expanded="false" aria-controls="acc-pizzas">
+      <span>Pizzas</span><i aria-hidden="true">&#9662;</i>
+    </button>
+    <div class="acc-painel" id="acc-pizzas" role="region" aria-labelledby="acc-pizzas-b" hidden>
+      <div class="prato">
+        <div class="linha"><h3>Calabresa</h3><span class="preco">R$ 00,00</span></div>
+        <p>Pizza de calabresa.</p>
+      </div>
+      <div class="prato">
+        <div class="linha"><h3>4 queijos</h3><span class="preco">R$ 00,00</span></div>
+        <p>Pizza de quatro queijos.</p>
+      </div>
+      <div class="prato">
+        <div class="linha"><h3>Frango com requeijão</h3><span class="preco">R$ 00,00</span></div>
+        <p>Pizza de frango com requeijão.</p>
+      </div>
+      <div class="prato">
+        <div class="linha"><h3>Lombo com requeijão</h3><span class="preco">R$ 00,00</span></div>
+        <p>Pizza de lombo com requeijão.</p>
+      </div>
+      <div class="prato">
+        <div class="linha"><h3>Marguerita</h3><span class="preco">R$ 00,00</span></div>
+        <p>Pizza marguerita.</p>
+      </div>
+      <div class="prato">
+        <div class="linha"><h3>Mussarela</h3><span class="preco">R$ 00,00</span></div>
+        <p>Pizza de mussarela.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDITE AQUI: sobremesas (nome, descrição e preço) -->
+  <div class="acordeao">
+    <button type="button" class="acc-btn" id="acc-sobremesas-b" aria-expanded="false" aria-controls="acc-sobremesas">
+      <span>Sobremesas</span><i aria-hidden="true">&#9662;</i>
+    </button>
+    <div class="acc-painel" id="acc-sobremesas" role="region" aria-labelledby="acc-sobremesas-b" hidden>
+      <div class="prato">
+        <div class="linha"><h3>Taça de sorvete</h3><span class="preco">R$ 00,00</span></div>
+        <p>Taça de sorvete da casa.</p>
+      </div>
+      <div class="prato">
+        <div class="linha"><h3>Creme de papaya com cassis</h3><span class="preco">R$ 00,00</span></div>
+        <p>Creme de papaya servido com cassis.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fora de estoque: os pratos da lista ESGOTADOS (no começo do código) vêm para cá sozinhos.
+       Se a lista estiver vazia, este botão fica escondido. Não precisa editar nada aqui. -->
+  <div class="acordeao acordeao-estoque" hidden>
+    <button type="button" class="acc-btn" id="acc-estoque-b" aria-expanded="false" aria-controls="acc-estoque">
+      <span>Fora de estoque</span><i aria-hidden="true">&#9662;</i>
+    </button>
+    <div class="acc-painel acc-estoque" id="acc-estoque" role="region" aria-labelledby="acc-estoque-b" hidden></div>
+  </div>
+  </div>
+</section>
+
+<!-- ================= CARDÁPIO ================= -->
+<section id="aba-cardapio" class="aba">
+  <h2>Cardápio</h2>
+  <p class="sub">Bebidas, drinks e conveniência.</p>
+
+  <!-- EDITE AQUI: itens e preços de cada categoria -->
+  <h2>Bebidas</h2>
+  <div class="prato">
+    <div class="linha"><h3>Água</h3><span class="preco">R$ 00,00</span></div>
+  </div>
+  <div class="prato">
+    <div class="linha"><h3>Refrigerante lata</h3><span class="preco">R$ 00,00</span></div>
+    <p>350 ml</p>
+  </div>
+  <div class="prato">
+    <div class="linha"><h3>Cerveja long neck</h3><span class="preco">R$ 00,00</span></div>
+  </div>
+
+  <h2>Drinks</h2>
+  <div class="prato">
+    <div class="linha"><h3>Nome do drink</h3><span class="preco">R$ 00,00</span></div>
+    <p>Ingredientes ou descrição breve.</p>
+  </div>
+  <div class="prato">
+    <div class="linha"><h3>Nome do drink</h3><span class="preco">R$ 00,00</span></div>
+    <p>Ingredientes ou descrição breve.</p>
+  </div>
+
+  <h2>Conveniência</h2>
+  <div class="prato">
+    <div class="linha"><h3>Item de conveniência</h3><span class="preco">R$ 00,00</span></div>
+  </div>
+  <div class="prato">
+    <div class="linha"><h3>Item de conveniência</h3><span class="preco">R$ 00,00</span></div>
+  </div>
+</section>
+
+<!-- ================= SEXSHOP ================= -->
+<section id="aba-sexshop" class="aba">
+  <h2>SexShop</h2>
+  <p class="sub">Conteúdo para maiores de 18 anos. Toque em uma categoria para ver os produtos.</p>
+
+  <div class="acc-grupo">
+  <!-- EDITE AQUI: produtos de Apimentar as coisas (foto, nome, descrição e preço). Para adicionar, copie um bloco <div class="prato com-foto"> inteiro -->
+  <div class="acordeao">
+    <button type="button" class="acc-btn com-capa cp-apimentar" id="acc-sx-apimentar-b" aria-expanded="false" aria-controls="acc-sx-apimentar">
+      <span>🌶️ Apimentar as coisas</span><i aria-hidden="true">&#9662;</i>
+    </button>
+    <div class="acc-painel" id="acc-sx-apimentar" role="region" aria-labelledby="acc-sx-apimentar-b" hidden>
+      <div class="prato com-foto">
+        <img src="fotos/HC583%20hotball%20morango.jpg" alt="Hot Ball Morango" loading="lazy">
+        <div class="corpo">
+          <div class="linha"><h3>Hot Ball Morango</h3><span class="preco">R$ 15,00</span></div>
+          <p>Feita de óleo de girassol e revestida por cápsula de gelatina comestível. Beijável, com aroma agradável de morango. Ao romper, libera um óleo lubrificante. Não agride o preservativo.</p>
+        </div>
+      </div>
+      <div class="prato com-foto">
+        <img src="fotos/HC269%20powerblack%20hotball.jpg" alt="Hotball Power Black" loading="lazy">
+        <div class="corpo">
+          <div class="linha"><h3>Hotball Power Black</h3><span class="preco">R$ 15,00</span></div>
+          <p>A cápsula de gelatina se rompe e libera óleo de canela, eucalipto e menta. Causa múltiplas sensações de aquecimento e refrescância intensa.</p>
+        </div>
+      </div>
+      <div class="prato com-foto">
+        <img src="fotos/HC110%20gel%20morango.jpg" alt="Gel Morango" loading="lazy">
+        <div class="corpo">
+          <div class="linha"><h3>Gel Morango</h3><span class="preco">R$ 25,00</span></div>
+          <p>Gel térmico aromatizado. Massageie e depois assopre: a sensação de aquecimento intensifica. Degustando, aquece ainda mais.</p>
+        </div>
+      </div>
+      <div class="prato com-foto">
+        <img src="fotos/HC109%20gel%20chocolate.jpg" alt="Gel Chocolate" loading="lazy">
+        <div class="corpo">
+          <div class="linha"><h3>Gel Chocolate</h3><span class="preco">R$ 25,00</span></div>
+          <p>Gel térmico aromatizado. Massageie e depois assopre: a sensação de aquecimento intensifica. Degustando, aquece ainda mais.</p>
+        </div>
+      </div>
+      <div class="prato com-foto">
+        <img src="fotos/HC111%20menta%20gel.jpg" alt="Gel Menta" loading="lazy">
+        <div class="corpo">
+          <div class="linha"><h3>Gel Menta</h3><span class="preco">R$ 25,00</span></div>
+          <p>Gel térmico aromatizado. Massageie e depois assopre: a sensação de aquecimento intensifica. Degustando, aquece ainda mais.</p>
+        </div>
+      </div>
+      <div class="prato com-foto">
+        <img src="fotos/HC337%20gel%20power%20black.jpg" alt="Gel Power Black" loading="lazy">
+        <div class="corpo">
+          <div class="linha"><h3>Gel Power Black</h3><span class="preco">R$ 25,00</span></div>
+          <p>Gel inovador para massagem corporal, com sabor e efeito único. Em contato com a pele aquece e, degustando, gela na boca.</p>
+        </div>
+      </div>
+      <div class="prato com-foto">
+        <img src="fotos/HC103%20excitation.jpg" alt="Creme Excitation" loading="lazy">
+        <div class="corpo">
+          <div class="linha"><h3>Creme Excitation</h3><span class="preco">R$ 30,00</span></div>
+          <p>Lubrificante que provoca suave aquecimento, favorecendo o aumento do apetite sexual e a excitação.</p>
+        </div>
+      </div>
+      <div class="prato com-foto">
+        <img src="fotos/HC108%20delirium.jpg" alt="Creme Delirium" loading="lazy">
+        <div class="corpo">
+          <div class="linha"><h3>Creme Delirium</h3><span class="preco">R$ 30,00</span></div>
+          <p>Lubrificante e excitante unissex que esquenta e esfria. Sensação alternada de aquecimento e refrescância, aumentando o desejo e o prazer.</p>
+        </div>
+      </div>
+      <div class="prato com-foto">
+        <img src="fotos/HC102%20Hardelay.jpg" alt="Creme Hardelay" loading="lazy">
+        <div class="corpo">
+          <div class="linha"><h3>Creme Hardelay</h3><span class="preco">R$ 30,00</span></div>
+          <p>Retarda a ejaculação, aumentando o tempo de relação.</p>
+        </div>
+      </div>
+      <div class="prato com-foto">
+        <img src="fotos/HC159%20deep%20easy.jpg" alt="Creme Deep Easy" loading="lazy">
+        <div class="corpo">
+          <div class="linha"><h3>Creme Deep Easy</h3><span class="preco">R$ 30,00</span></div>
+          <p>Estimulante afrodisíaco com vasodilatador, que aumenta o fluxo sanguíneo na região aplicada e a sensação de prazer, inibindo o desconforto na relação.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDITE AQUI: produtos de Banho relaxante -->
+  <div class="acordeao">
+    <button type="button" class="acc-btn com-capa cp-banho" id="acc-sx-banho-b" aria-expanded="false" aria-controls="acc-sx-banho">
+      <span>Banho relaxante ✨🫧</span><i aria-hidden="true">&#9662;</i>
+    </button>
+    <div class="acc-painel" id="acc-sx-banho" role="region" aria-labelledby="acc-sx-banho-b" hidden>
+      <div class="prato com-foto">
+        <img src="fotos/HC704%20trufa%20lavanda.jpg" alt="Sais de Banho Lavanda" loading="lazy">
+        <div class="corpo">
+          <div class="linha"><h3>Sais de Banho Lavanda</h3><span class="preco">R$ 38,00</span></div>
+          <p>Trufa de sais de banho efervescente com aroma de lavanda. Na hidromassagem, faz espuma e promove um banho relaxante.</p>
+        </div>
+      </div>
+      <div class="prato com-foto">
+        <img src="fotos/HC703%20Trufa%20orquidea.jpg" alt="Sais de Banho Orquídea" loading="lazy">
+        <div class="corpo">
+          <div class="linha"><h3>Sais de Banho Orquídea</h3><span class="preco">R$ 38,00</span></div>
+          <p>Trufa de sais de banho efervescente com aroma de orquídea. Na hidromassagem, faz espuma e promove um banho relaxante.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fora de estoque: produtos da lista ESGOTADOS (no começo do código) vêm para cá sozinhos. Não precisa editar. -->
+  <div class="acordeao acordeao-estoque" hidden>
+    <button type="button" class="acc-btn" id="acc-sx-estoque-b" aria-expanded="false" aria-controls="acc-sx-estoque">
+      <span>Fora de estoque</span><i aria-hidden="true">&#9662;</i>
+    </button>
+    <div class="acc-painel acc-estoque" id="acc-sx-estoque" role="region" aria-labelledby="acc-sx-estoque-b" hidden></div>
+  </div>
+  </div>
+</section>
+
+<!-- ================= LOCALIZAÇÃO ================= -->
+<section id="aba-localizacao" class="aba">
+  <h2>Localização</h2>
+
+  <div class="card">
+    <!-- EDITE AQUI: endereço -->
+    <p><strong>Endereço</strong><br>Rodovia do Papel, km 12, PR-160, s/n<br>Telêmaco Borba – PR, 84250-000<br><span class="ref">Região de Imbaú / Rodovia do Papel</span></p>
+    <!-- EDITE AQUI: WhatsApp (o número aparece aqui e o link do botão está logo abaixo: 55 + DDD + número, sem espaços) -->
+    <p><strong>WhatsApp</strong><br>(42) 99106-9455</p>
+    <div class="btns">
+      <a class="btn" href="https://wa.me/5542991069455" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+      <!-- EDITE AQUI: este botão abre o app de mapas já com a rota até as coordenadas do motel -->
+      <a class="btn claro" href="https://www.google.com/maps/search/?api=1&query=-24.383378033859074,-50.688330451820505" target="_blank" rel="noopener">Como chegar</a>
+    </div>
+  </div>
+
+  <!-- EDITE AQUI: MAPA. Está apontando para as coordenadas -24.383378033859074,-50.688330451820505.
+       Para ajustar o zoom, mude o número depois de "z=" (quanto maior, mais perto). -->
+  <iframe class="mapa" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+    title="Mapa com a localização do Mondrian Motel"
+    src="https://www.google.com/maps?q=-24.383378033859074,-50.688330451820505&z=16&output=embed"></iframe>
+</section>
+
+</main>
+
+<!-- ================= JANELAS (MODAIS) DAS LOCAÇÕES: 4 suítes x 4 períodos ================= -->
+
+<!-- EDITE AQUI: janela da Suíte Picasso - Período -->
+<div class="modal" id="m-picasso-periodo" role="dialog" aria-modal="true" aria-labelledby="m-picasso-periodo-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Picasso</p>
+    <h3 id="m-picasso-periodo-t">Período de 3 horas</h3>
+    <p class="leg">Itens da suíte</p>
+    <ul>
+      <li>TV 32"</li>
+      <li>Ar Condicionado</li>
+      <li>Frigobar</li>
+      <li>Cama King</li>
+      <li>Ducha</li>
+      <li>Secador de Cabelo</li>
+    </ul>
+  </div>
+</div>
+
+<!-- EDITE AQUI: janela da Suíte Picasso - Pernoite -->
+<div class="modal" id="m-picasso-pernoite" role="dialog" aria-modal="true" aria-labelledby="m-picasso-pernoite-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Picasso</p>
+    <h3 id="m-picasso-pernoite-t">Pernoite - 12 horas de locação</h3>
+    <p>Café da manhã completo incluso no valor.</p>
+    <p class="leg">Itens da suíte</p>
+    <ul>
+      <li>TV 32"</li>
+      <li>Ar Condicionado</li>
+      <li>Frigobar</li>
+      <li>Cama King</li>
+      <li>Ducha</li>
+      <li>Secador de Cabelo</li>
+    </ul>
+  </div>
+</div>
+
+<!-- EDITE AQUI: janela da Suíte Picasso - Diária -->
+<div class="modal" id="m-picasso-diaria" role="dialog" aria-modal="true" aria-labelledby="m-picasso-diaria-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Picasso</p>
+    <h3 id="m-picasso-diaria-t">Diária - 24 horas de locação</h3>
+    <p>Café da manhã completo incluso no valor.</p>
+    <p class="leg">Itens da suíte</p>
+    <ul>
+      <li>TV 32"</li>
+      <li>Ar Condicionado</li>
+      <li>Frigobar</li>
+      <li>Cama King</li>
+      <li>Ducha</li>
+      <li>Secador de Cabelo</li>
+    </ul>
+  </div>
+</div>
+
+<!-- EDITE AQUI: janela da Suíte Picasso - Nupcial -->
+<div class="modal" id="m-picasso-nupcial" role="dialog" aria-modal="true" aria-labelledby="m-picasso-nupcial-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Picasso</p>
+    <h3 id="m-picasso-nupcial-t">Nupcial - 12 horas de locação</h3>
+    <p>Café da manhã completo e champagne incluso no valor.</p>
+    <p>Perfeita para ocasiões especiais! Você pode decorar a suíte 1 hora antes da entrada ou contar com a nossa equipe para preparar tudo para você (basta entregar a decoração com antecedência).</p>
+  </div>
+</div>
+
+<!-- EDITE AQUI: janela da Suíte Da Vinci - Período -->
+<div class="modal" id="m-davinci-periodo" role="dialog" aria-modal="true" aria-labelledby="m-davinci-periodo-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Da Vinci</p>
+    <h3 id="m-davinci-periodo-t">Período de 3 horas</h3>
+    <p class="leg">Itens da suíte</p>
+    <ul>
+      <li>Hidromassagem</li>
+      <li>TV 32"</li>
+      <li>Ar Condicionado</li>
+      <li>Frigobar</li>
+      <li>Cama King</li>
+      <li>Ducha</li>
+      <li>Secador de Cabelo</li>
+    </ul>
+  </div>
+</div>
+
+<!-- EDITE AQUI: janela da Suíte Da Vinci - Pernoite -->
+<div class="modal" id="m-davinci-pernoite" role="dialog" aria-modal="true" aria-labelledby="m-davinci-pernoite-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Da Vinci</p>
+    <h3 id="m-davinci-pernoite-t">Pernoite - 12 horas de locação</h3>
+    <p>Café da manhã completo incluso no valor.</p>
+    <p class="leg">Itens da suíte</p>
+    <ul>
+      <li>Hidromassagem</li>
+      <li>TV 32"</li>
+      <li>Ar Condicionado</li>
+      <li>Frigobar</li>
+      <li>Cama King</li>
+      <li>Ducha</li>
+      <li>Secador de Cabelo</li>
+    </ul>
+  </div>
+</div>
+
+<!-- EDITE AQUI: janela da Suíte Da Vinci - Diária -->
+<div class="modal" id="m-davinci-diaria" role="dialog" aria-modal="true" aria-labelledby="m-davinci-diaria-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Da Vinci</p>
+    <h3 id="m-davinci-diaria-t">Diária - 24 horas de locação</h3>
+    <p>Café da manhã completo incluso no valor.</p>
+    <p class="leg">Itens da suíte</p>
+    <ul>
+      <li>Hidromassagem</li>
+      <li>TV 32"</li>
+      <li>Ar Condicionado</li>
+      <li>Frigobar</li>
+      <li>Cama King</li>
+      <li>Ducha</li>
+      <li>Secador de Cabelo</li>
+    </ul>
+  </div>
+</div>
+
+<!-- EDITE AQUI: janela da Suíte Da Vinci - Nupcial -->
+<div class="modal" id="m-davinci-nupcial" role="dialog" aria-modal="true" aria-labelledby="m-davinci-nupcial-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Da Vinci</p>
+    <h3 id="m-davinci-nupcial-t">Nupcial - 12 horas de locação</h3>
+    <p>Café da manhã completo e champagne incluso no valor.</p>
+    <p>Perfeita para ocasiões especiais! Você pode decorar a suíte 1 hora antes da entrada ou contar com a nossa equipe para preparar tudo para você (basta entregar a decoração com antecedência).</p>
+  </div>
+</div>
+
+<!-- EDITE AQUI: janela da Suíte Dali - Período -->
+<div class="modal" id="m-dali-periodo" role="dialog" aria-modal="true" aria-labelledby="m-dali-periodo-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Dali</p>
+    <h3 id="m-dali-periodo-t">Período de 3 horas</h3>
+    <p class="leg">Itens da suíte</p>
+    <ul>
+      <li>Hidromassagem</li>
+      <li>Sauna</li>
+      <li>TV 32"</li>
+      <li>Ar Condicionado</li>
+      <li>Frigobar</li>
+      <li>Cama King</li>
+      <li>Ducha</li>
+      <li>Secador de Cabelo</li>
+    </ul>
+  </div>
+</div>
+
+<!-- EDITE AQUI: janela da Suíte Dali - Pernoite -->
+<div class="modal" id="m-dali-pernoite" role="dialog" aria-modal="true" aria-labelledby="m-dali-pernoite-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Dali</p>
+    <h3 id="m-dali-pernoite-t">Pernoite - 12 horas de locação</h3>
+    <p>Café da manhã completo incluso no valor.</p>
+    <p class="leg">Itens da suíte</p>
+    <ul>
+      <li>Hidromassagem</li>
+      <li>Sauna</li>
+      <li>TV 32"</li>
+      <li>Ar Condicionado</li>
+      <li>Frigobar</li>
+      <li>Cama King</li>
+      <li>Ducha</li>
+      <li>Secador de Cabelo</li>
+    </ul>
+  </div>
+</div>
+
+<!-- EDITE AQUI: janela da Suíte Dali - Diária -->
+<div class="modal" id="m-dali-diaria" role="dialog" aria-modal="true" aria-labelledby="m-dali-diaria-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Dali</p>
+    <h3 id="m-dali-diaria-t">Diária - 24 horas de locação</h3>
+    <p>Café da manhã completo incluso no valor.</p>
+    <p class="leg">Itens da suíte</p>
+    <ul>
+      <li>Hidromassagem</li>
+      <li>Sauna</li>
+      <li>TV 32"</li>
+      <li>Ar Condicionado</li>
+      <li>Frigobar</li>
+      <li>Cama King</li>
+      <li>Ducha</li>
+      <li>Secador de Cabelo</li>
+    </ul>
+  </div>
+</div>
+
+<!-- EDITE AQUI: janela da Suíte Dali - Nupcial -->
+<div class="modal" id="m-dali-nupcial" role="dialog" aria-modal="true" aria-labelledby="m-dali-nupcial-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Dali</p>
+    <h3 id="m-dali-nupcial-t">Nupcial - 12 horas de locação</h3>
+    <p>Café da manhã completo e champagne incluso no valor.</p>
+    <p>Perfeita para ocasiões especiais! Você pode decorar a suíte 1 hora antes da entrada ou contar com a nossa equipe para preparar tudo para você (basta entregar a decoração com antecedência).</p>
+  </div>
+</div>
+
+<!-- EDITE AQUI: janela da Suíte Mondrian - Período -->
+<div class="modal" id="m-mondrian-periodo" role="dialog" aria-modal="true" aria-labelledby="m-mondrian-periodo-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Mondrian</p>
+    <h3 id="m-mondrian-periodo-t">Período de 4 horas</h3>
+    <p class="leg">Itens da suíte</p>
+    <ul>
+      <li>Piscina aquecida com cromoterapia</li>
+      <li>Cascata</li>
+      <li>Teto Solar</li>
+      <li>Sala de Estar</li>
+      <li>Cama King Redonda e Cama King Quadrada</li>
+      <li>Hidro Spa</li>
+      <li>TV 43"</li>
+      <li>Ar Condicionado</li>
+      <li>Frigobar</li>
+      <li>Ducha</li>
+      <li>Secador de Cabelo</li>
+    </ul>
+  </div>
+</div>
+
+<!-- EDITE AQUI: janela da Suíte Mondrian - Pernoite -->
+<div class="modal" id="m-mondrian-pernoite" role="dialog" aria-modal="true" aria-labelledby="m-mondrian-pernoite-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Mondrian</p>
+    <h3 id="m-mondrian-pernoite-t">Pernoite - 12 horas de locação</h3>
+    <p>Café da manhã completo incluso no valor.</p>
+    <p class="leg">Itens da suíte</p>
+    <ul>
+      <li>Piscina aquecida com cromoterapia</li>
+      <li>Cascata</li>
+      <li>Teto Solar</li>
+      <li>Sala de Estar</li>
+      <li>Cama King Redonda e Cama King Quadrada</li>
+      <li>Hidro Spa</li>
+      <li>TV 43"</li>
+      <li>Ar Condicionado</li>
+      <li>Frigobar</li>
+      <li>Ducha</li>
+      <li>Secador de Cabelo</li>
+    </ul>
+  </div>
+</div>
+
+<!-- EDITE AQUI: janela da Suíte Mondrian - Diária -->
+<div class="modal" id="m-mondrian-diaria" role="dialog" aria-modal="true" aria-labelledby="m-mondrian-diaria-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Mondrian</p>
+    <h3 id="m-mondrian-diaria-t">Diária - 24 horas de locação</h3>
+    <p>Café da manhã completo incluso no valor.</p>
+    <p class="leg">Itens da suíte</p>
+    <ul>
+      <li>Piscina aquecida com cromoterapia</li>
+      <li>Cascata</li>
+      <li>Teto Solar</li>
+      <li>Sala de Estar</li>
+      <li>Cama King Redonda e Cama King Quadrada</li>
+      <li>Hidro Spa</li>
+      <li>TV 43"</li>
+      <li>Ar Condicionado</li>
+      <li>Frigobar</li>
+      <li>Ducha</li>
+      <li>Secador de Cabelo</li>
+    </ul>
+  </div>
+</div>
+
+<!-- EDITE AQUI: janela da Suíte Mondrian - Nupcial -->
+<div class="modal" id="m-mondrian-nupcial" role="dialog" aria-modal="true" aria-labelledby="m-mondrian-nupcial-t" hidden>
+  <div class="modal-caixa">
+    <button type="button" class="modal-x" aria-label="Fechar">&times;</button>
+    <p class="kicker">Suíte Mondrian</p>
+    <h3 id="m-mondrian-nupcial-t">Nupcial - 12 horas de locação</h3>
+    <p>Café da manhã completo e champagne incluso no valor.</p>
+    <p>Perfeita para ocasiões especiais! Você pode decorar a suíte 1 hora antes da entrada ou contar com a nossa equipe para preparar tudo para você (basta entregar a decoração com antecedência).</p>
+  </div>
+</div>
+
+<footer>Conteúdo para maiores de 18 anos. Valores sujeitos a alteração.</footer>
+
+<!-- Botão fixo de chat -->
+<!-- EDITE AQUI: link do chat (WhatsApp do motel) -->
+<a class="chat" href="https://wa.me/message/6X35AP2VEAO4H1" target="_blank" rel="noopener" aria-label="Falar no chat">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg>
+  Chat
+</a>
+
+<script>
+  // =====================================================================
+  // EDITE AQUI: PRATOS ESGOTADOS
+  // Escreva o nome do prato (igual ao que aparece no cardápio) entre aspas,
+  // separando por vírgula. O prato sai da categoria dele, vai para o botão
+  // "Fora de estoque" e fica apagado, riscado e com a etiqueta "Esgotado".
+  // Para voltar a vender, apague o nome da lista.
+  // Maiúsculas e acentos não fazem diferença.
+  // Exemplo com mais de um prato:  ['Frango com requeijão', 'Mussarela']
+  // =====================================================================
+  var ESGOTADOS = [
+    'Frango com requeijão'
+  ];
+
+  // Aplica a marca de esgotado e leva os pratos para "Fora de estoque"
+  (function () {
+    function limpa(t) {
+      return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+    }
+    var lista = ESGOTADOS.map(limpa);
+    var pratos = Array.prototype.slice.call(document.querySelectorAll('.prato'));
+    var grupos = [];
+
+    pratos.forEach(function (prato) {
+      var nome = prato.querySelector('h3');
+      // também vale escrever class="prato esgotado" direto no HTML do prato
+      if (nome && lista.indexOf(limpa(nome.textContent)) !== -1) prato.classList.add('esgotado');
+      if (!prato.classList.contains('esgotado')) return;
+
+      var etq = document.createElement('div');
+      etq.className = 'etq';
+      var selo = document.createElement('span');
+      selo.className = 'selo';
+      selo.textContent = 'Esgotado';
+      etq.appendChild(selo);
+
+      var grupo = prato.closest('.acc-grupo');
+      var destino = grupo ? grupo.querySelector('.acc-estoque') : null;
+      var caixa = prato.closest('.acordeao');
+      if (destino && caixa && !destino.contains(prato)) {
+        var rotulo = caixa.querySelector('.acc-btn span');
+        if (rotulo) {
+          var orig = document.createElement('span');
+          orig.className = 'orig';
+          orig.textContent = rotulo.textContent;
+          etq.appendChild(orig);
+        }
+        destino.appendChild(prato);
+        if (grupos.indexOf(grupo) === -1) grupos.push(grupo);
+      }
+      prato.querySelector('.linha').insertAdjacentElement('afterend', etq);
+    });
+
+    grupos.forEach(function (grupo) {
+      // mostra "Fora de estoque" e esconde categorias que ficaram vazias
+      grupo.querySelector('.acordeao-estoque').hidden = false;
+      Array.prototype.forEach.call(grupo.querySelectorAll('.acordeao:not(.acordeao-estoque)'), function (cx) {
+        if (!cx.querySelector('.prato')) cx.hidden = true;
+      });
+    });
+  })();
+
+  (function () {
+    document.documentElement.classList.add('js');
+    var abas = ['inicio', 'quartos', 'cozinha', 'cardapio', 'sexshop', 'localizacao'];
+    var menu = document.getElementById('menu');
+    var burger = document.getElementById('burger');
+    var modalAberto = null;
+    var abridor = null;
+
+    function fechaMenu() {
+      menu.classList.remove('aberto');
+      burger.classList.remove('aberto');
+      burger.setAttribute('aria-expanded', 'false');
+    }
+
+    // ----- Janelas (modais) -----
+    function fechaModal() {
+      if (!modalAberto) return;
+      modalAberto.hidden = true;
+      document.body.classList.remove('modal-aberto');
+      modalAberto = null;
+      if (abridor) { abridor.focus(); abridor = null; }
+    }
+    function abreModal(id, botao) {
+      var m = document.getElementById(id);
+      if (!m) return;
+      fechaModal();
+      m.hidden = false;
+      modalAberto = m;
+      abridor = botao;
+      document.body.classList.add('modal-aberto');
+      var x = m.querySelector('.modal-x');
+      if (x) x.focus();
+    }
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-modal]') : null;
+      if (b) { abreModal(b.getAttribute('data-modal'), b); return; }
+      var cl = e.target.classList;
+      if (cl && (cl.contains('modal') || cl.contains('modal-x'))) fechaModal();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') fechaModal();
+    });
+
+    // ----- Abas que trocam o conteúdo sem recarregar a página -----
+    function mostrar() {
+      var id = (location.hash || '#inicio').slice(1);
+      if (abas.indexOf(id) === -1) id = 'inicio';
+      abas.forEach(function (a) {
+        document.getElementById('aba-' + a).classList.toggle('ativa', a === id);
+      });
+      var links = menu.querySelectorAll('a[data-aba]');
+      for (var i = 0; i < links.length; i++) {
+        links[i].classList.toggle('atual', links[i].getAttribute('data-aba') === id);
+      }
+      document.body.classList.toggle('em-quartos', id === 'quartos');
+      abridor = null;
+      fechaModal();
+      fechaMenu();
+      window.scrollTo(0, 0);
+    }
+
+    burger.addEventListener('click', function () {
+      var aberto = menu.classList.toggle('aberto');
+      burger.classList.toggle('aberto', aberto);
+      burger.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+    });
+
+    window.addEventListener('hashchange', mostrar);
+    mostrar();
+
+  })();
+
+  // Carrossel de fotos de cada suíte: setas, bolinhas, arrastar com o dedo e troca automática
+  (function () {
+    var INTERVALO = 20000; // EDITE AQUI: tempo da troca automática, em milissegundos (20000 = 20 segundos)
+    var carrosseis = document.querySelectorAll('[data-carrossel]');
+    Array.prototype.forEach.call(carrosseis, function (c) {
+      var trilho = c.querySelector('.slides');
+      var total = c.querySelectorAll('.slide').length;
+      var caixaDots = c.querySelector('.dots');
+      var dots = [];
+      var atual = 0;
+      var timer = null;
+
+      for (var i = 0; i < total; i++) {
+        (function (n) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.setAttribute('aria-label', 'Foto ' + (n + 1));
+          b.addEventListener('click', function () { ir(n); });
+          caixaDots.appendChild(b);
+          dots.push(b);
+        })(i);
+      }
+
+      function reinicia() {
+        clearInterval(timer);
+        timer = setInterval(function () { ir(atual + 1); }, INTERVALO);
+      }
+      function ir(n) {
+        atual = (n + total) % total;
+        trilho.style.transform = 'translateX(-' + (atual * 100) + '%)';
+        for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('ativo', i === atual);
+        reinicia();
+      }
+
+      c.querySelector('.ant').addEventListener('click', function () { ir(atual - 1); });
+      c.querySelector('.prox').addEventListener('click', function () { ir(atual + 1); });
+
+      // arrastar para o lado no celular
+      var x0 = null;
+      c.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+      c.addEventListener('touchend', function (e) {
+        if (x0 === null) return;
+        var dx = e.changedTouches[0].clientX - x0;
+        x0 = null;
+        if (Math.abs(dx) > 40) ir(atual + (dx < 0 ? 1 : -1));
+      });
+
+      ir(0);
+    });
+  })();
+
+  // Botões que expandem (um aberto por vez)
+  (function () {
+    var botoes = document.querySelectorAll('.acc-btn');
+    Array.prototype.forEach.call(botoes, function (btn) {
+      btn.addEventListener('click', function () {
+        var abrir = btn.getAttribute('aria-expanded') !== 'true';
+        var grupo = btn.closest('.acc-grupo');
+        Array.prototype.forEach.call(grupo.querySelectorAll('.acc-btn'), function (o) {
+          o.setAttribute('aria-expanded', 'false');
+          document.getElementById(o.getAttribute('aria-controls')).hidden = true;
+        });
+        if (abrir) {
+          btn.setAttribute('aria-expanded', 'true');
+          document.getElementById(btn.getAttribute('aria-controls')).hidden = false;
+          btn.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+  })();
+</script>
+
+</body>
+</html>
